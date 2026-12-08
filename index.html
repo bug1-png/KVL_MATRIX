@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAVALON · Matrix & Floor Plan — สถานะการโอน</title>
+<style>
+:root{
+  --navy:#14213d; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --bg:#f3f4f6; --card:#fff;
+  --yellow:#FFD60A; --green:#22c55e; --red:#ef4444; --none:#e5e7eb;
+  --accent:#2d4cc8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI","Leelawadee UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;display:flex;flex-direction:column;min-height:100vh}
+button{font:inherit;cursor:pointer}
+header{background:var(--navy);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.5px}
+header h1 small{display:block;font-weight:400;font-size:12px;opacity:.7;letter-spacing:0}
+.upd{display:inline-block;margin-top:4px;background:rgba(255,214,10,.18);color:#ffe066;padding:2px 10px;border-radius:99px;font-weight:600}
+.upd:before{content:"อัปเดตข้อมูลล่าสุด: ";font-weight:400;color:#fff;opacity:.85}
+header h1 small{line-height:1.6}
+.kpis{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
+.kpi{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.09);padding:6px 12px;border-radius:8px}
+.kpi b{font-size:18px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;opacity:.85}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid #222;vertical-align:-1px}
+.dot.t{background:var(--yellow)} .dot.v{background:var(--green);border-color:#fff} .dot.o{background:var(--red);border-color:#fff}
+.tabs{display:flex;gap:4px;padding:10px 20px 0;background:var(--bg)}
+.tab{border:0;background:transparent;padding:8px 16px;border-radius:8px 8px 0 0;color:var(--muted);font-weight:600}
+.tab.on{background:var(--card);color:var(--accent);box-shadow:0 -1px 0 var(--line) inset}
+main{flex:1;padding:0 20px 20px}
+.panel{background:var(--card);border-radius:0 12px 12px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:14px}
+.bar{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:12px}
+.grp{display:flex;align-items:center;gap:6px}
+.grp>label{font-size:12px;color:var(--muted);margin-right:2px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:7px;min-width:36px;padding:5px 10px;font-weight:600;color:var(--ink)}
+.seg button:hover{border-color:var(--accent)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.legend{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.legend button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px}
+.legend button.off{opacity:.4;text-decoration:line-through}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;user-select:none}
+.split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:1100px){.split{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.card>h2{margin:0;padding:10px 14px;font-size:15px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card>h2 .st{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--muted);display:flex;gap:12px}
+.card>h2 .st i{font-style:normal;display:flex;align-items:center;gap:4px;color:var(--ink)}
+.viewer{position:relative;height:calc(100vh - 290px);min-height:460px;background:#fafafa;overflow:hidden;cursor:grab;touch-action:none}
+.viewer.drag{cursor:grabbing}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.stage img{display:block;user-select:none;-webkit-user-drag:none}
+.stage svg{position:absolute;left:0;top:0;overflow:visible}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px;z-index:3}
+.zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:18px;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.zoom button:hover{background:#eef2ff}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.85);padding:2px 8px;border-radius:6px;z-index:3}
+.mk{cursor:pointer}
+.mk circle.c{stroke-width:2.2}
+.mk.t circle.c{fill:var(--yellow);stroke:#1a1a1a;stroke-width:2.6}
+.mk.v circle.c{fill:var(--green);stroke:#fff;fill-opacity:.92}
+.mk.o circle.c{fill:var(--red);stroke:#fff;fill-opacity:.92}
+.mk text{font-size:17px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:#111;paint-order:stroke;stroke:rgba(255,255,255,.75);stroke-width:3px}
+.mk.v text,.mk.o text{fill:#fff;stroke:rgba(0,0,0,.35)}
+.mk:hover circle.c{stroke:#000;stroke-width:3.5}
+.mk.sel .ring{display:block}
+.ring{display:none;fill:none;stroke:#2d4cc8;stroke-width:5;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.mk.hide{display:none}
+.tip{position:fixed;z-index:50;pointer-events:none;background:#111827;color:#fff;padding:8px 11px;border-radius:8px;font-size:12.5px;line-height:1.5;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none}
+.tip b{font-size:14px}
+.tip .badge{display:inline-block;padding:0 8px;border-radius:99px;font-size:11.5px;font-weight:700;color:#111;margin-left:6px}
+.info{padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);min-height:38px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.info b{color:var(--ink)}
+/* matrix */
+.mwrap{overflow:auto;padding:12px 14px 14px}
+.mx{display:grid;gap:2px;align-items:center;width:max-content;min-width:100%}
+.mx .h{font-size:10.5px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.mx .h.col{cursor:pointer;border-radius:3px}
+.mx .h.col:hover{background:#eef2ff;color:var(--accent)}
+.mx .fl{font-weight:700;font-size:12.5px;padding:0 6px;border-radius:5px;cursor:pointer;height:22px;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap}
+.mx .fl:hover{background:#eef2ff}
+.mx .fl.on{background:var(--accent);color:#fff}
+.mx .cell{height:22px;border-radius:3px;border:1px solid rgba(0,0,0,.18);cursor:pointer;min-width:15px}
+.mx .cell.t{background:var(--yellow);border-color:#1a1a1a;box-shadow:inset 0 0 0 1px #fff}
+.mx .cell.v{background:var(--green)}
+.mx .cell.o{background:var(--red)}
+.mx .cell.no{background:repeating-linear-gradient(45deg,#f3f4f6 0 4px,#e5e7eb 4px 8px);border-color:#e5e7eb;cursor:default}
+.mx .cell.dim{opacity:.18}
+.mx .cell.hl{outline:2.5px solid #2d4cc8;outline-offset:1px;z-index:2;position:relative}
+.mx .cell.colhl{box-shadow:0 0 0 2px #2d4cc8 inset}
+.mx .sum{font-size:11.5px;color:var(--muted);display:flex;gap:6px;justify-content:flex-end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx .sum span{min-width:22px;text-align:right}
+.mx .sum .a{color:#a16207;font-weight:700}.mx .sum .b{color:#15803d;font-weight:700}.mx .sum .c{color:#b91c1c;font-weight:700}
+.mx.compact .cell{height:16px;min-width:9px;border-radius:2px}
+.mx.compact .fl{height:16px;font-size:11px;padding:0 4px}
+.mx.compact .h{font-size:8px}
+.note{font-size:12px;color:var(--muted);padding:0 14px 12px}
+/* overview */
+.ov-table{width:100%;border-collapse:collapse;margin-bottom:16px;font-variant-numeric:tabular-nums}
+.ov-table th,.ov-table td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+.ov-table th:first-child,.ov-table td:first-child{text-align:left}
+.ov-table th{font-size:12px;color:var(--muted);font-weight:600}
+.ov-table tr.tot td{font-weight:700;background:#f9fafb}
+.pbar{display:flex;height:10px;border-radius:5px;overflow:hidden;min-width:140px;background:#eee}
+.pbar i{display:block}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:14px}
+.ov-card .mwrap{padding:10px 12px 12px}
+.ov-card h2{cursor:pointer}
+.ov-card h2:hover{color:var(--accent)}
+/* detail sheet */
+.dsheet{overflow:auto;padding:12px 14px 14px;max-height:620px}
+.dt{border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}
+.dt td,.dt th{border:1px solid #d1d5db;padding:3px 6px;text-align:center;white-space:nowrap;min-width:70px;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.dt .lb{position:sticky;left:0;z-index:2;background:#f3f4f6;font-weight:700;text-align:left;min-width:92px;max-width:none}
+.dt tr.code td{background:#dcfce7;font-weight:700;cursor:pointer}
+.dt tr.code td.lb{background:#bbf7d0}
+.dt tr.code td:hover{background:#bef264}
+.dt td.sold{background:#fde68a}.dt td.free{background:#86efac}.dt td.other{background:#e5e7eb}
+.dt td.t{background:#FFD60A;font-weight:700}.dt td.v{background:#86efac}.dt td.o{background:#fca5a5}
+.dt td.no{background:#f3f4f6}
+.dt td.sel,.dt tr.code td.sel{outline:3px solid #2d4cc8;outline-offset:-2px}
+.dt tr.gap td{border:0;height:8px;padding:0;min-width:0}
+.dsheet.fit{overflow-x:auto;overflow-y:visible;max-height:none;padding:10px 8px}
+.dsheet.fit .dt{width:100%;min-width:var(--mw);table-layout:fixed;font-size:10.5px}
+.dsheet.fit .dt td{min-width:0;max-width:none;white-space:normal;word-break:normal;overflow-wrap:break-word;overflow:hidden;padding:2px 1px;line-height:1.2}
+.dsheet.fit .dt td.lb{width:74px;padding:2px 5px}
+.dsheet.fit .dt tr.code td{font-size:10px;font-weight:700}
+.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 12px;font-weight:600;color:var(--accent)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dt .pr{font-weight:600}
+.err{padding:30px;text-align:center;color:#b91c1c}
+</style>
+</head>
+<body>
+<header>
+  <h1>KAVALON · Matrix &amp; Floor Plan<small>สถานะห้องจาก Excel · ชีท Pricelist_090225(Master) · คอลัมน์ O (Status CS Remark)<b id="upd" class="upd"></b></small></h1>
+  <div class="kpis" id="kpis"></div>
+</header>
+<div class="tabs">
+  <button class="tab on" data-view="detail">Floor Plan + Matrix</button>
+  <button class="tab" data-view="overview">ภาพรวมทุกอาคาร</button>
+</div>
+<main>
+  <div class="panel" id="p-detail">
+    <div class="bar">
+      <div class="grp"><label>อาคาร</label><div class="seg" id="sg-b"></div></div>
+      <div class="grp"><label>ชั้น</label><div class="seg" id="sg-f"></div></div>
+      <label class="chk"><input type="checkbox" id="ck-lab"> แสดงเลขห้องบนวงกลม</label>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="split">
+      <section class="card">
+        <h2><span id="pl-title"></span><span class="st" id="pl-stat"></span></h2>
+        <div class="viewer" id="viewer">
+          <div class="stage" id="stage"><img id="pl-img" alt="floor plan"><svg id="pl-svg"></svg></div>
+          <div class="zoom"><button id="z-in" title="ซูมเข้า">+</button><button id="z-out" title="ซูมออก">−</button><button id="z-fit" title="พอดีจอ" style="font-size:13px">⤢</button></div>
+          <div class="hint">ลากเพื่อเลื่อน · ล้อเมาส์เพื่อซูม · คลิกวงกลมเพื่อดูรายละเอียด</div>
+        </div>
+        <div class="info" id="info">คลิกวงกลมบน Floor Plan หรือช่องใน Matrix เพื่อดูรายละเอียดห้อง</div>
+      </section>
+      <section class="card">
+        <h2><span id="mx-title"></span><span class="st" id="mx-stat"></span></h2>
+        <div class="mwrap"><div id="mx"></div></div>
+        <div class="note">Matrix แนวตั้ง = ทุกชั้นของอาคาร · แนวนอน = เลขห้อง (เหมือนผัง Excel) · คลิกช่องเพื่อไปที่ชั้นนั้นและไฮไลต์ห้องบน Floor Plan · คลิกเลขชั้นเพื่อสลับชั้น</div>
+      </section>
+    </div>
+    <section class="card" style="margin-top:14px">
+      <h2><span id="ds-title"></span><span class="st"><button class="btn on" id="ds-fit">ดูพอดีหน้า (ไม่ต้องเลื่อน)</button></span></h2>
+      <div class="dsheet fit" id="dsheet"></div>
+    </section>
+  </div>
+  <div class="panel" id="p-overview" style="display:none"></div>
+</main>
+<div class="tip" id="tip"></div>
+
+<script src="data/units.js"></script>
+<script src="data/positions.js"></script>
+<script>
+(function(){
+'use strict';
+const U = window.UNITS, POS = window.POS;
+if(!U || !POS){ document.querySelector('main').innerHTML='<div class="err">ไม่พบข้อมูล (data/units.js หรือ data/positions.js)</div>'; return; }
+
+const CAT = { t:{name:'โอนแล้ว', cls:'t', color:'#FFD60A'}, v:{name:'ว่าง', cls:'v', color:'#22c55e'}, o:{name:'สถานะอื่นๆ', cls:'o', color:'#ef4444'} };
+const catKey = u => u.cat==='transferred' ? 't' : u.cat==='vacant' ? 'v' : 'o';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, html) => { const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BLD = Object.keys(POS).sort();
+
+// ---------- index ----------
+const byB = {};           // byB[L][f] = [unit codes]
+Object.entries(U).forEach(([code,u])=>{ u.code=code; });
+const unitList = Object.values(U);
+unitList.forEach(u=>{ ((byB[u.t]=byB[u.t]||{})[u.f]=byB[u.t][u.f]||[]).push(u); });
+const count = list => { const c={t:0,v:0,o:0}; list.forEach(u=>c[catKey(u)]++); return c; };
+const floorsOf = L => Object.keys(byB[L]||{}).map(Number).sort((a,b)=>b-a);
+
+// ---------- state ----------
+const st = { view:'detail', b:'C', f:2, sel:null, hidden:new Set(), labels:false };
+(function fromHash(){
+  const m = location.hash.match(/^#([A-I])\/(\d)/);
+  if(m && POS[m[1]] && POS[m[1]][m[2]]){ st.b=m[1]; st.f=+m[2]; }
+  else if(!POS[st.b]) st.b=BLD[0];
+})();
+
+// ---------- KPIs ----------
+function renderKpis(){
+  const d=new Date(window.UNITS_UPDATED); $('upd').textContent=isNaN(d)?String(window.UNITS_UPDATED||"-"):d.toLocaleString("th-TH",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+" น.";
+  const c = count(unitList);
+  $('kpis').innerHTML =
+    `<div class="kpi"><span class="dot t"></span><div><b>${c.t.toLocaleString()}</b><br><span>โอนแล้ว</span></div></div>`+
+    `<div class="kpi"><span class="dot v"></span><div><b>${c.v.toLocaleString()}</b><br><span>ว่าง</span></div></div>`+
+    `<div class="kpi"><span class="dot o"></span><div><b>${c.o.toLocaleString()}</b><br><span>สถานะอื่นๆ</span></div></div>`+
+    `<div class="kpi"><div><b>${unitList.length.toLocaleString()}</b><br><span>ยูนิตทั้งหมด</span></div></div>`;
+}
+
+// ---------- controls ----------
+function renderControls(){
+  const sb=$('sg-b'); sb.innerHTML='';
+  BLD.forEach(L=>{ const b=el('button',L===st.b?'on':'',L); b.title='อาคาร '+L; b.onclick=()=>go(L,st.f); sb.appendChild(b); });
+  const sf=$('sg-f'); sf.innerHTML='';
+  const fl = floorsOf(st.b).sort((a,b)=>a-b);
+  fl.forEach(f=>{ const b=el('button',f===st.f?'on':'',f); b.onclick=()=>go(st.b,f); sf.appendChild(b); });
+  const lg=$('legend'); lg.innerHTML='';
+  ['t','v','o'].forEach(k=>{ const b=el('button',st.hidden.has(k)?'off':'',`<span class="dot ${k}"></span>${CAT[k].name}`);
+    b.title='คลิกเพื่อซ่อน/แสดง'; b.onclick=()=>{ st.hidden.has(k)?st.hidden.delete(k):st.hidden.add(k); renderControls(); applyFilter(); }; lg.appendChild(b); });
+}
+function go(L,f,sel){
+  if(!POS[L]) return;
+  const fl=floorsOf(L); if(!POS[L][f]) f = fl.reduce((a,b)=>Math.abs(b-f)<Math.abs(a-f)?b:a, fl[0]);
+  const changed = (L!==st.b || f!==st.f);
+  st.b=L; st.f=f; st.sel=sel||null; st.focus=sel||null;
+  history.replaceState(null,'','#'+L+'/'+f);
+  renderControls(); renderPlan(changed); renderMatrix(); highlightSel(true);
+}
+
+// ---------- plan viewer ----------
+const V = { s:1, x:0, y:0, w:0, h:0 };
+const viewer=$('viewer'), stage=$('stage'), img=$('pl-img'), svg=$('pl-svg');
+function applyT(){ stage.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`; }
+function fit(){
+  const r=viewer.getBoundingClientRect(); if(!V.w) return;
+  V.s=Math.min(r.width/V.w, r.height/V.h)*0.97; V.x=(r.width-V.w*V.s)/2; V.y=(r.height-V.h*V.s)/2; applyT();
+}
+function zoomAt(cx,cy,k){
+  const ns=Math.max(0.1,Math.min(6,V.s*k)); k=ns/V.s;
+  V.x=cx-(cx-V.x)*k; V.y=cy-(cy-V.y)*k; V.s=ns; applyT();
+}
+viewer.addEventListener('wheel',e=>{ e.preventDefault(); const r=viewer.getBoundingClientRect(); zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.15:1/1.15); },{passive:false});
+$('z-in').onclick=()=>{ const r=viewer.getBoundingClientRect(); zoomAt(r.width/2,r.height/2,1.3); };
+$('z-out').onclick=()=>{ const r=viewer.getBoundingClientRect(); zoomAt(r.width/2,r.height/2,1/1.3); };
+$('z-fit').onclick=fit;
+window.addEventListener('resize',()=>{ if(st.view==='detail') fit(); });
+const ptrs=new Map(); let moved=0, last=null;
+viewer.addEventListener('pointerdown',e=>{ if(e.target.closest('.zoom')) return; viewer.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=0; last=null; viewer.classList.add('drag'); });
+viewer.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)) return;
+  const p=ptrs.get(e.pointerId);
+  if(ptrs.size===1){ V.x+=e.clientX-p.x; V.y+=e.clientY-p.y; moved+=Math.abs(e.clientX-p.x)+Math.abs(e.clientY-p.y); applyT(); }
+  else if(ptrs.size===2){
+    const o=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
+    const d0=Math.hypot(p.x-o.x,p.y-o.y), d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);
+    const r=viewer.getBoundingClientRect(); if(d0>0){ zoomAt((e.clientX+o.x)/2-r.left,(e.clientY+o.y)/2-r.top,d1/d0); } moved+=10;
+  }
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+});
+const up=e=>{ ptrs.delete(e.pointerId); if(!ptrs.size) viewer.classList.remove('drag'); };
+viewer.addEventListener('pointerup',up); viewer.addEventListener('pointercancel',up);
+viewer.addEventListener('dblclick',e=>{ const r=viewer.getBoundingClientRect(); zoomAt(e.clientX-r.left,e.clientY-r.top,1.8); });
+
+const NS='http://www.w3.org/2000/svg';
+const R=24;
+function renderPlan(refit){
+  const P=POS[st.b][st.f]; const L=st.b, f=st.f;
+  const list=(byB[L][f]||[]);
+  const c=count(list);
+  $('pl-title').textContent=`อาคาร ${L} · ชั้น ${f}`;
+  $('pl-stat').innerHTML=`<i><span class="dot t"></span>${c.t}</i><i><span class="dot v"></span>${c.v}</i><i><span class="dot o"></span>${c.o}</i><i>รวม ${list.length} ยูนิต</i>`;
+  const draw=()=>{
+    V.w=P.w; V.h=P.h; img.width=P.w; img.height=P.h; stage.style.width=P.w+'px'; stage.style.height=P.h+'px';
+    svg.setAttribute('width',P.w); svg.setAttribute('height',P.h); svg.setAttribute('viewBox',`0 0 ${P.w} ${P.h}`);
+    if(refit!==false) fit();
+    if(st.focus){ focusUnit(st.focus); st.focus=null; }
+  };
+  img.onload=draw; img.src=P.img; if(img.complete) draw();
+  svg.innerHTML='';
+  list.slice().sort((a,b)=>a.n-b.n).forEach(u=>{
+    const p=P.u[u.code]; if(!p) return;
+    const k=catKey(u);
+    const g=document.createElementNS(NS,'g'); g.setAttribute('class','mk '+k); g.dataset.code=u.code;
+    g.setAttribute('transform',`translate(${p[0]},${p[1]})`);
+    g.innerHTML=`<circle class="ring" r="${R+9}"/><circle class="c" r="${R}"/>`+(st.labels?`<text>${String(u.n).padStart(2,'0')}</text>`:'');
+    g.addEventListener('mouseenter',e=>showTip(e,u)); g.addEventListener('mousemove',moveTip); g.addEventListener('mouseleave',hideTip);
+    g.addEventListener('click',()=>{ if(moved>6) return; select(u.code); });
+    svg.appendChild(g);
+  });
+  applyFilter();
+}
+function applyFilter(){
+  svg.querySelectorAll('.mk').forEach(g=>{ const k=g.classList.contains('t')?'t':g.classList.contains('v')?'v':'o'; g.classList.toggle('hide',st.hidden.has(k)); });
+  document.querySelectorAll('#mx .cell[data-k]').forEach(c=>c.classList.toggle('dim',st.hidden.has(c.dataset.k)));
+}
+$('ck-lab').onchange=e=>{ st.labels=e.target.checked; renderPlan(false); highlightSel(false); };
+
+// ---------- tooltip / selection ----------
+const tip=$('tip');
+function tipHtml(u){ const k=catKey(u);
+  return `<b>${u.code}</b><span class="badge" style="background:${CAT[k].color}">${esc(u.cs||'-')}</span><br>`+
+    `${esc(u.type)} · ${esc(u.sqm)} ตร.ม.<br>ทิศ${esc(u.dir)} · วิว${esc(u.view)}<br>ราคาขาย: ${u.price?u.price.toLocaleString()+' บาท':'-'}<br>สถานะห้อง: ${esc(u.us||'-')}`; }
+function showTip(e,u){ tip.innerHTML=tipHtml(u); tip.style.display='block'; moveTip(e); }
+function moveTip(e){ const w=tip.offsetWidth,h=tip.offsetHeight; let x=e.clientX+14,y=e.clientY+14; if(x+w>innerWidth-8)x=e.clientX-w-14; if(y+h>innerHeight-8)y=e.clientY-h-14; tip.style.left=x+'px'; tip.style.top=y+'px'; }
+function hideTip(){ tip.style.display='none'; }
+function select(code,pan){
+  const u=U[code]; if(!u) return;
+  if(u.t!==st.b||u.f!==st.f){ go(u.t,u.f,code); return; }
+  st.sel=code; highlightSel(true); if(pan) focusUnit(code);
+}
+function focusUnit(code){
+  const P=POS[st.b][st.f]; const p=P.u[code]; if(!p) return;
+  const r=viewer.getBoundingClientRect();   const target=Math.max(V.s, 0.9);
+  V.s=target; V.x=r.width/2-p[0]*V.s; V.y=r.height/2-p[1]*V.s; applyT();
+}
+function highlightSel(focus){
+  svg.querySelectorAll('.mk.sel').forEach(g=>g.classList.remove('sel'));
+  document.querySelectorAll('#mx .cell.hl').forEach(c=>c.classList.remove('hl'));
+  document.querySelectorAll('#mx .h.col.on').forEach(c=>c.classList.remove('on'));
+  markSheet();
+  const code=st.sel, u=code&&U[code];
+  if(!u){ $('info').innerHTML='คลิกวงกลมบน Floor Plan หรือช่องใน Matrix เพื่อดูรายละเอียดห้อง'; return; }
+  const g=svg.querySelector(`.mk[data-code="${code}"]`); if(g){ g.classList.add('sel'); svg.appendChild(g); }
+  const c=document.querySelector(`#mx .cell[data-code="${code}"]`); if(c) c.classList.add('hl');
+  const k=catKey(u);
+  $('info').innerHTML=`<span><span class="dot ${k}"></span> <b>${u.code}</b></span><span>${esc(u.type)} · ${esc(u.sqm)} ตร.ม.</span><span>ทิศ${esc(u.dir)} · วิว${esc(u.view)}</span><span>Status CS: <b>${esc(u.cs||'-')}</b></span><span>สถานะห้อง: <b>${esc(u.us||'-')}</b></span>`;
+}
+
+// ---------- matrix ----------
+function buildMatrix(L, host, opt){
+  opt=opt||{};
+  const fl=floorsOf(L); const cols=[...new Set(unitList.filter(u=>u.t===L).map(u=>u.n))].sort((a,b)=>a-b);
+  const grid=el('div','mx'+(opt.compact?' compact':''));
+  const cw = opt.compact?'minmax(9px,1fr)':'minmax(15px,1fr)';
+  grid.style.gridTemplateColumns=`${opt.compact?'38px':'62px'} repeat(${cols.length},${cw}) ${opt.compact?'0':'96px'}`;
+  grid.appendChild(el('div','h',''));
+  cols.forEach(n=>{ const h=el('div','h col',String(n).padStart(2,'0')); h.title='เลขห้อง '+String(n).padStart(2,'0')+' ทุกชั้น'; h.dataset.n=n; if(!opt.compact) h.onclick=()=>colFlash(grid,n); grid.appendChild(h); });
+  grid.appendChild(el('div','h',opt.compact?'':'โอน / ว่าง / อื่น'));
+  fl.forEach(f=>{
+    const lab=el('div','fl'+(!opt.compact&&f===st.f&&L===st.b?' on':''),`<span>ชั้น ${f}</span>`); lab.dataset.f=f;
+    lab.onclick=()=>{ go(L,f); if(opt.onPick) opt.onPick(L,f); }; grid.appendChild(lab);
+    const rowU={}; (byB[L][f]||[]).forEach(u=>rowU[u.n]=u);
+    cols.forEach(n=>{ const u=rowU[n];
+      if(!u){ grid.appendChild(el('div','cell no')); return; }
+      const k=catKey(u); const c=el('div','cell '+k); c.dataset.code=u.code; c.dataset.k=k;
+      c.addEventListener('mouseenter',e=>showTip(e,u)); c.addEventListener('mousemove',moveTip); c.addEventListener('mouseleave',hideTip);
+      c.onclick=()=>{ if(opt.onPick){ opt.onPick(u.t,u.f,u.code); } else select(u.code,true); };
+      grid.appendChild(c); });
+    if(opt.compact){ grid.appendChild(el('div','')); return; }
+    const cc=count(byB[L][f]||[]);
+    grid.appendChild(el('div','sum',`<span class="a">${cc.t}</span><span class="b">${cc.v}</span><span class="c">${cc.o}</span>`));
+  });
+  host.innerHTML=''; host.appendChild(grid);
+  return grid;
+}
+function colFlash(grid,n){
+  const on=!grid.querySelector(`.h.col[data-n="${n}"]`).classList.contains('on');
+  grid.querySelectorAll('.h.col.on').forEach(x=>x.classList.remove('on'));
+  grid.querySelectorAll('.cell.colhl').forEach(x=>x.classList.remove('colhl'));
+  if(!on) return;
+  grid.querySelector(`.h.col[data-n="${n}"]`).classList.add('on');
+  grid.querySelectorAll('.cell[data-code]').forEach(c=>{ if(U[c.dataset.code].n===n) c.classList.add('colhl'); });
+}
+function renderMatrix(){
+  const L=st.b; const all=unitList.filter(u=>u.t===L); const c=count(all);
+  $('mx-title').textContent=`Matrix อาคาร ${L} (แนวตั้งทั้งตึก)`;
+  $('mx-stat').innerHTML=`<i><span class="dot t"></span>${c.t}</i><i><span class="dot v"></span>${c.v}</i><i><span class="dot o"></span>${c.o}</i><i>รวม ${all.length}</i>`;
+  buildMatrix(L,$('mx'));
+  renderSheet();
+  applyFilter();
+}
+
+// ---------- detail sheet (TYPE / sqm / STATUS / ราคา) ----------
+function renderSheet(){
+  const L=st.b; const fl=floorsOf(L);
+  const cols=[...new Set(unitList.filter(u=>u.t===L).map(u=>u.n))].sort((a,b)=>a-b);
+  $('ds-title').textContent=`ตารางรายละเอียดยูนิต อาคาร ${L}`;
+  const ROWS=[['TYPE',u=>esc(u.type),()=>''],['sqm.',u=>Number(u.sqm).toFixed(2),()=>''],
+    ['STATUS CS',u=>esc(u.cs||'-'),u=>catKey(u)],
+    ['Selling Price',u=>u.price?(u.price/1e6).toFixed(3):'-',()=>'pr']];
+  let h=`<table class=\"dt\" style=\"--mw:${74+cols.length*40}px\"><tbody>`;
+  fl.forEach((f,i)=>{
+    const m={}; (byB[L][f]||[]).forEach(u=>m[u.n]=u);
+    if(i) h+=`<tr class=\"gap\"><td class=\"lb\" style=\"border:0\"></td>${cols.map(()=>'<td></td>').join('')}</tr>`;
+    h+=`<tr class=\"code\"><td class=\"lb\">Floor ${f}</td>`+cols.map(n=>m[n]?`<td data-code=\"${m[n].code}\">${m[n].code[0]}0${m[n].code.slice(1)}</td>`:`<td class=\"no\"></td>`).join('')+'</tr>';
+    ROWS.forEach(([name,val,cls])=>{
+      h+=`<tr><td class=\"lb\">${name}</td>`+cols.map(n=>{const u=m[n]; return u?`<td class=\"${cls(u)}\" data-code=\"${u.code}\" title=\"${u.code}\">${val(u)}</td>`:'<td class=\"no\"></td>';}).join('')+'</tr>';
+    });
+  });
+  h+='</tbody></table>';
+  const host=$('dsheet'); host.innerHTML=h;
+  host.querySelectorAll('td[data-code]').forEach(td=>{ const u=U[td.dataset.code];
+    td.onclick=()=>select(u.code,true);
+    td.addEventListener('mouseenter',e=>showTip(e,u)); td.addEventListener('mousemove',moveTip); td.addEventListener('mouseleave',hideTip); });
+  markSheet();
+}
+$('ds-fit').onclick=e=>{ const on=!$('dsheet').classList.contains('fit'); $('dsheet').classList.toggle('fit',on); e.target.classList.toggle('on',on); e.target.textContent=on?'ดูพอดีหน้า (ไม่ต้องเลื่อน)':'ดูแบบเต็ม (เลื่อนได้)'; };
+function markSheet(){
+  document.querySelectorAll('#dsheet .sel').forEach(x=>x.classList.remove('sel'));
+  if(st.sel) document.querySelectorAll(`#dsheet td[data-code=\"${st.sel}\"]`).forEach(x=>x.classList.add('sel'));
+}
+
+// ---------- overview ----------
+function renderOverview(){
+  const host=$('p-overview'); host.innerHTML='';
+  const tot={t:0,v:0,o:0,n:0};
+  let rows='';
+  BLD.forEach(L=>{ const all=unitList.filter(u=>u.t===L); const c=count(all); tot.t+=c.t; tot.v+=c.v; tot.o+=c.o; tot.n+=all.length;
+    const pc=x=>(x/all.length*100).toFixed(1);
+    rows+=`<tr><td><b>อาคาร ${L}</b></td><td>${all.length}</td><td>${c.t}</td><td>${c.v}</td><td>${c.o}</td><td>${pc(c.t)}%</td>`+
+      `<td><div class="pbar" title="โอน ${pc(c.t)}% · ว่าง ${pc(c.v)}% · อื่น ${pc(c.o)}%"><i style="width:${pc(c.t)}%;background:var(--yellow)"></i><i style="width:${pc(c.v)}%;background:var(--green)"></i><i style="width:${pc(c.o)}%;background:var(--red)"></i></div></td></tr>`; });
+  rows+=`<tr class="tot"><td>รวมทั้งโครงการ</td><td>${tot.n}</td><td>${tot.t}</td><td>${tot.v}</td><td>${tot.o}</td><td>${(tot.t/tot.n*100).toFixed(1)}%</td><td></td></tr>`;
+  host.innerHTML=`<table class="ov-table"><thead><tr><th>อาคาร</th><th>ยูนิตทั้งหมด</th><th><span class="dot t"></span> โอนแล้ว</th><th><span class="dot v"></span> ว่าง</th><th><span class="dot o"></span> อื่นๆ</th><th>% โอน</th><th>สัดส่วน</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const grid=el('div','ov-grid');
+  BLD.forEach(L=>{
+    const card=el('section','card ov-card'); const all=unitList.filter(u=>u.t===L); const c=count(all);
+    const h=el('h2','',`<span>อาคาร ${L}</span><span class="st"><i><span class="dot t"></span>${c.t}</i><i><span class="dot v"></span>${c.v}</i><i><span class="dot o"></span>${c.o}</i></span>`);
+    h.title='เปิด Floor Plan อาคาร '+L; h.onclick=()=>openDetail(L,floorsOf(L).includes(2)?2:floorsOf(L)[0]);
+    const w=el('div','mwrap'); card.appendChild(h); card.appendChild(w); grid.appendChild(card);
+    buildMatrix(L,w,{compact:true,onPick:(b,f,code)=>openDetail(b,f,code)});
+  });
+  host.appendChild(grid);
+}
+function openDetail(L,f,code){ setView('detail'); go(L,f,code); }
+
+// ---------- tabs ----------
+function setView(v){
+  st.view=v;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.view===v));
+  $('p-detail').style.display=v==='detail'?'':'none';
+  $('p-overview').style.display=v==='overview'?'':'none';
+  if(v==='overview') renderOverview(); else { setTimeout(fit,0); }
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>setView(t.dataset.view));
+
+window.addEventListener('hashchange',()=>{ const m=location.hash.match(/^#([A-I])\/(\d)/); if(m&&POS[m[1]]&&(m[1]!==st.b||+m[2]!==st.f)){ setView('detail'); go(m[1],+m[2]); } });
+
+// ---------- init ----------
+renderKpis(); renderControls(); renderPlan(); renderMatrix();
+})();
+</script>
+</body>
+</html>
