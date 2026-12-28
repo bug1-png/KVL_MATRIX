@@ -136,7 +136,7 @@ main{flex:1;padding:0 20px 20px}
 </head>
 <body>
 <header>
-  <h1>KAVALON · Matrix &amp; Floor Plan<small>สถานะห้องจาก Excel · ชีท Pricelist_090225(Master) · คอลัมน์ O (Status CS Remark)<b id="upd" class="upd"></b></small></h1>
+  <h1>KAVALON · Matrix &amp; Floor Plan<small>สถานะห้องจาก Excel · ชีท <span id="cs-sheet">CS</span> (UnitStatus_CS)<b id="upd" class="upd"></b></small></h1>
   <div class="kpis" id="kpis"></div>
 </header>
 <div class="tabs">
@@ -209,6 +209,7 @@ const st = { view:'detail', b:'C', f:2, sel:null, hidden:new Set(), labels:false
 
 // ---------- KPIs ----------
 function renderKpis(){
+  $('cs-sheet').textContent=window.CS_SHEET||'CS';
   const d=new Date(window.UNITS_UPDATED); $('upd').textContent=isNaN(d)?String(window.UNITS_UPDATED||"-"):d.toLocaleString("th-TH",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+" น.";
   const c = count(unitList);
   $('kpis').innerHTML =
